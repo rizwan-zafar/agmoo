@@ -11,6 +11,7 @@
     "build": "next build --webpack",
     "start": "node server.js",
     "lint": "eslint",
+    "prepush": "npm run build",
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",

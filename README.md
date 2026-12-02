@@ -55,6 +55,22 @@ Visit [http://localhost:3000](http://localhost:3000) and
 
 **Default admin login:** `admin@agmoo.com` / `Admin@123`
 
+### Git: build before push
+
+Run a production build before you push (catches broken deploys early):
+
+```bash
+npm run prepush
+```
+
+**Optional — enforce on every `git push` (one-time per clone):**
+
+```bash
+git config core.hooksPath .githooks
+```
+
+On Windows, use Git Bash or any Git client that runs Unix hooks; the hook runs `npm run build` (~1 min).
+
 ## Flow
 
 Customer → Products → Cart (localStorage) → Checkout (COD) → stock decremented
