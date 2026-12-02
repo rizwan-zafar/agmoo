@@ -11,6 +11,7 @@ const TITLES = [
   { match: "/admin/products", title: "Products", note: "Catalog and stock" },
   { match: "/admin/categories", title: "Categories", note: "Shop boards" },
   { match: "/admin/orders", title: "Orders", note: "Cash on delivery" },
+  { match: "/admin/customers", title: "Customers", note: "Buyers and distributors" },
   ...(BLOGS_ENABLED ? [{ match: "/admin/blogs", title: "Guides", note: "Field notes" }] : []),
   { match: "/admin/messages", title: "Messages", note: "Inbox from the site" },
   { match: "/admin/settings", title: "Footer", note: "Storefront contact copy" },
@@ -21,7 +22,7 @@ function pageMeta(pathname) {
   return TITLES.find((item) => (item.match === "/admin" ? pathname === "/admin" : pathname.startsWith(item.match))) || TITLES.at(-1);
 }
 
-export default function AdminShell({ admin, unread = 0, pending = 0, children }) {
+export default function AdminShell({ admin, unread = 0, pending = 0, pendingCustomers = 0, children }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -35,7 +36,13 @@ export default function AdminShell({ admin, unread = 0, pending = 0, children })
     <div className="admin-studio">
       <aside className="hidden lg:block w-[272px] flex-shrink-0">
         <div className="fixed w-[272px] h-screen">
-          <AdminSidebar admin={admin} unread={unread} pending={pending} className="h-full" />
+          <AdminSidebar
+            admin={admin}
+            unread={unread}
+            pending={pending}
+            pendingCustomers={pendingCustomers}
+            className="h-full"
+          />
         </div>
       </aside>
 
@@ -47,6 +54,7 @@ export default function AdminShell({ admin, unread = 0, pending = 0, children })
               admin={admin}
               unread={unread}
               pending={pending}
+              pendingCustomers={pendingCustomers}
               className="h-full"
               onNavigate={() => setMobileOpen(false)}
             />

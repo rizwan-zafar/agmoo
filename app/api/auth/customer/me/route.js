@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getCustomerSessionFromRequest } from "@/lib/auth";
-import { toPlain } from "@/lib/utils";
+import { PUBLIC_CUSTOMER_SELECT, toPublicCustomer } from "@/lib/customer";
 
 export async function GET(request) {
   const session = getCustomerSessionFromRequest(request);
@@ -11,12 +11,12 @@ export async function GET(request) {
 
   const customer = await prisma.customer.findUnique({
     where: { id: session.customerId },
-    select: { id: true, name: true, shopName: true, address: true, phone: true },
+    select: PUBLIC_CUSTOMER_SELECT,
   });
 
-  if (!customer) {
+  if (!customer || customer.status !== "ACTIVE") {
     return NextResponse.json({ customer: null });
   }
 
-  return NextResponse.json({ customer: toPlain(customer) });
+  return NextResponse.json({ customer: toPublicCustomer(customer) });
 }

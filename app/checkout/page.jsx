@@ -30,6 +30,7 @@ export default function CheckoutPage() {
     if (customer) {
       setOrderForm((f) => ({
         ...f,
+        email: customer.email || f.email,
         address: customer.address || "",
       }));
     }
@@ -190,13 +191,19 @@ export default function CheckoutPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl bg-stone-50 border border-stone-100 p-4 text-sm">
               <div>
+                <p className="text-stone-500">Email</p>
+                <p className="font-medium text-stone-800">{customer.email}</p>
+              </div>
+              <div>
                 <p className="text-stone-500">Phone</p>
                 <p className="font-medium text-stone-800">{customer.phone}</p>
               </div>
-              <div>
-                <p className="text-stone-500">Shop</p>
-                <p className="font-medium text-stone-800">{customer.shopName}</p>
-              </div>
+              {customer.shopName ? (
+                <div className="sm:col-span-2">
+                  <p className="text-stone-500">Shop</p>
+                  <p className="font-medium text-stone-800">{customer.shopName}</p>
+                </div>
+              ) : null}
             </div>
 
             <Input

@@ -62,6 +62,9 @@ export async function POST(request) {
     if (!customer) {
       return NextResponse.json({ error: "Sign in to place an order." }, { status: 401 });
     }
+    if (customer.status !== "ACTIVE") {
+      return NextResponse.json({ error: "Your account cannot place orders." }, { status: 403 });
+    }
 
     const data = await request.json();
     const errors = validateCheckout(data);

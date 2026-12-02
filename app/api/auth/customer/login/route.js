@@ -6,8 +6,14 @@ import {
   signCustomerToken,
   verifyPassword,
 } from "@/lib/auth";
-import { normalizePhone, toPlain } from "@/lib/utils";
+import { toPublicCustomer } from "@/lib/customer";
 import { hasErrors, validateCustomerLogin } from "@/lib/validation";
+
+const STATUS_MESSAGES = {
+  PENDING: "Your account is awaiting admin approval. Please try again later.",
+  DECLINED: "Your distributor application was declined. Contact support if you have questions.",
+  BLOCKED: "Your account has been blocked. Contact support for help.",
+};
 
 export async function POST(request) {
   try {
@@ -17,27 +23,24 @@ export async function POST(request) {
       return NextResponse.json({ error: "Validation failed", errors }, { status: 422 });
     }
 
-    const phone = normalizePhone(data.phone);
-    const customer = await prisma.customer.findUnique({ where: { phone } });
+    const email = String(data.email).trim().toLowerCase();
+    const customer = await prisma.customer.findUnique({ where: { email } });
     if (!customer) {
-      return NextResponse.json({ error: "Invalid phone or password" }, { status: 401 });
+      return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
     }
 
     const valid = await verifyPassword(data.password, customer.password);
     if (!valid) {
-      return NextResponse.json({ error: "Invalid phone or password" }, { status: 401 });
+      return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
+    }
+
+    if (customer.status !== "ACTIVE") {
+      const message = STATUS_MESSAGES[customer.status] || "You cannot sign in at this time.";
+      return NextResponse.json({ error: message, status: customer.status }, { status: 403 });
     }
 
     const token = signCustomerToken(customer);
-    const response = NextResponse.json({
-      customer: toPlain({
-        id: customer.id,
-        name: customer.name,
-        shopName: customer.shopName,
-        address: customer.address,
-        phone: customer.phone,
-      }),
-    });
+    const response = NextResponse.json({ customer: toPublicCustomer(customer) });
     response.cookies.set(CUSTOMER_SESSION_COOKIE, token, sessionCookieOptions);
     return response;
   } catch (error) {

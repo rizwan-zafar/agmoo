@@ -40,15 +40,30 @@ export default function AccountPage() {
               {customer.shopName ? (
                 <p className="relative text-white/90 mt-1 text-lg">{customer.shopName}</p>
               ) : null}
+              <p className="relative text-white/75 mt-2 text-sm capitalize">
+                {customer.role === "DISTRIBUTOR" ? "Distributor account" : "Retail account"}
+              </p>
             </header>
 
             <div className="p-6 sm:p-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <StatCard label="Email" value={customer.email} />
               <StatCard label="Phone" value={customer.phone} />
-              <StatCard label="Shop" value={customer.shopName || "—"} />
+              {customer.shopName ? <StatCard label="Shop" value={customer.shopName} /> : null}
               <div className="sm:col-span-2 rounded-2xl border border-red-100 bg-red-50/60 p-5">
                 <p className="text-xs font-bold uppercase tracking-wide text-red-700">Delivery address</p>
                 <p className="text-sm text-slate-700 mt-2 leading-relaxed">{customer.address}</p>
               </div>
+              {customer.shopPic ? (
+                <div className="sm:col-span-2">
+                  <p className="text-xs font-bold uppercase tracking-wide text-slate-500 mb-2">Shop photo</p>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={customer.shopPic}
+                    alt={customer.shopName || "Shop"}
+                    className="max-h-40 rounded-xl border border-slate-200 object-cover"
+                  />
+                </div>
+              ) : null}
             </div>
 
             <div className="px-6 sm:px-8 pb-8 flex flex-col sm:flex-row gap-3">

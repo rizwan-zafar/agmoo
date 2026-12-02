@@ -1,10 +1,8 @@
 import { NextResponse } from "next/server";
-import { mkdir, writeFile } from "fs/promises";
-import path from "path";
 import { getAdminSessionFromRequest } from "@/lib/auth";
+import { saveUploadedImage, UPLOAD_ALLOWED_TYPES } from "@/lib/uploadImage";
 
-const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/svg+xml", "image/gif"];
-const MAX_SIZE = 5 * 1024 * 1024; // 5MB
+const ADMIN_ALLOWED_TYPES = [...UPLOAD_ALLOWED_TYPES, "image/svg+xml"];
 
 export async function POST(request) {
   const session = getAdminSessionFromRequest(request);
@@ -19,23 +17,14 @@ export async function POST(request) {
     return NextResponse.json({ error: "No file provided" }, { status: 400 });
   }
 
-  if (!ALLOWED_TYPES.includes(file.type)) {
+  if (!ADMIN_ALLOWED_TYPES.includes(file.type)) {
     return NextResponse.json({ error: "Unsupported file type" }, { status: 422 });
   }
 
-  if (file.size > MAX_SIZE) {
-    return NextResponse.json({ error: "File is too large (max 5MB)" }, { status: 422 });
+  const result = await saveUploadedImage(file);
+  if (result.error) {
+    return NextResponse.json({ error: result.error }, { status: result.status });
   }
 
-  const uploadsDir = path.join(process.cwd(), "public", "uploads");
-  await mkdir(uploadsDir, { recursive: true });
-
-  const ext = path.extname(file.name) || "";
-  const safeName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}${ext}`;
-  const filePath = path.join(uploadsDir, safeName);
-
-  const buffer = Buffer.from(await file.arrayBuffer());
-  await writeFile(filePath, buffer);
-
-  return NextResponse.json({ url: `/uploads/${safeName}` }, { status: 201 });
+  return NextResponse.json({ url: result.url }, { status: result.status });
 }

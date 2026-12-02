@@ -39,6 +39,18 @@ enum PaymentMethod {
   COD
 }
 
+enum CustomerRole {
+  RETAIL
+  DISTRIBUTOR
+}
+
+enum CustomerStatus {
+  PENDING
+  ACTIVE
+  DECLINED
+  BLOCKED
+}
+
 model Admin {
   id        Int      @id @default(autoincrement())
   name      String
@@ -104,14 +116,18 @@ model ProductVariant {
 }
 
 model Customer {
-  id        Int      @id @default(autoincrement())
+  id        Int            @id @default(autoincrement())
   name      String
-  shopName  String
-  address   String   @db.Text
-  phone     String   @unique
+  email     String         @unique
+  shopName  String         @default("")
+  shopPic   String?
+  address   String         @db.Text
+  phone     String         @unique
   password  String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  role      CustomerRole   @default(RETAIL)
+  status    CustomerStatus @default(ACTIVE)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
 
   orders Order[]
 
