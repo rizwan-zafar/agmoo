@@ -14,7 +14,7 @@ Buyer auth (checkout):
 
 - Register / login on `/account` (header links) and on `/checkout` before placing an order.
 - JWT in httpOnly cookie `ss_customer_session` (retail and approved distributors only).
-- APIs: `/api/auth/customer/register`, `login`, `logout`, `me`, `upload-shop-pic`.
+- APIs: `/api/auth/customer/register`, `login`, `logout`, `me`, `upload-shop-pic`. Shop photos are stored under `public/uploads` on the server (deploy excludes that folder so uploads persist); browsers load them via `GET /api/files/uploads/[filename]` (`publicUploadUrl` in `lib/utils.js`).
 - Roles: `RETAIL` (immediate access) and `DISTRIBUTOR` (`PENDING` until admin approves).
 - Admin: `/admin/customers`, `GET /api/customers`, `PATCH /api/customers/[id]` (approve / decline / block / unblock).
 - `POST /api/orders` requires an `ACTIVE` buyer session.

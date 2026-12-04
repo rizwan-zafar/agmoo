@@ -33,6 +33,7 @@ export default function CustomerAuthPanel({
   const [registerForm, setRegisterForm] = useState(registerEmpty);
   const [authErrors, setAuthErrors] = useState({});
   const [authSubmitting, setAuthSubmitting] = useState(false);
+  const [shopPicUploading, setShopPicUploading] = useState(false);
 
   useEffect(() => {
     setAuthMode(initialMode);
@@ -263,6 +264,7 @@ export default function CustomerAuthPanel({
                 value={registerForm.shopPic}
                 onChange={(url) => setRegisterForm((f) => ({ ...f, shopPic: url }))}
                 error={authErrors.shopPic}
+                onUploadingChange={setShopPicUploading}
               />
             ) : null}
           </BentoSection>
@@ -303,10 +305,15 @@ export default function CustomerAuthPanel({
           <Button
             type="submit"
             size="lg"
-            loading={authSubmitting}
+            loading={authSubmitting || shopPicUploading}
+            disabled={shopPicUploading}
             className="w-full rounded-xl shadow-lg shadow-red-600/25 mt-1"
           >
-            {isDistributor ? "Submit application" : registerSubmitLabel}
+            {shopPicUploading
+              ? "Uploading photo…"
+              : isDistributor
+                ? "Submit application"
+                : registerSubmitLabel}
           </Button>
         </form>
       )}

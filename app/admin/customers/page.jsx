@@ -6,7 +6,7 @@ import EmptyState from "@/components/common/EmptyState";
 import Modal from "@/components/common/Modal";
 import Button from "@/components/common/Button";
 import { useToast } from "@/components/common/ToastContext";
-import { formatDateTime } from "@/lib/utils";
+import { formatDateTime, publicUploadUrl } from "@/lib/utils";
 
 const STATUS_LABEL = {
   PENDING: "Pending",
@@ -109,6 +109,7 @@ export default function AdminCustomersPage() {
             <table className="w-full text-sm text-left">
               <thead>
                 <tr className="border-b border-slate-200 text-slate-500 text-xs uppercase">
+                  <th className="py-3 pr-3 font-semibold w-14">Shop</th>
                   <th className="py-3 pr-4 font-semibold">Name</th>
                   <th className="py-3 pr-4 font-semibold">Email</th>
                   <th className="py-3 pr-4 font-semibold">Role</th>
@@ -120,6 +121,9 @@ export default function AdminCustomersPage() {
               <tbody>
                 {customers.map((c) => (
                   <tr key={c.id} className="border-b border-slate-100 hover:bg-slate-50/80">
+                    <td className="py-3 pr-3">
+                      <ShopPhotoThumb storedPath={c.shopPic} alt={c.shopName || c.name} />
+                    </td>
                     <td className="py-3 pr-4 font-medium text-ink-900">{c.name}</td>
                     <td className="py-3 pr-4 text-slate-600">{c.email}</td>
                     <td className="py-3 pr-4 capitalize text-slate-600">{c.role?.toLowerCase()}</td>
@@ -157,10 +161,7 @@ export default function AdminCustomersPage() {
               <p className="text-stone-700 whitespace-pre-line">{selected.address}</p>
             </div>
             {selected.shopPic ? (
-              <div>
-                <p className="text-stone-400 text-xs mb-2">Shop photo</p>
-                <motionOrImg src={selected.shopPic} alt={selected.shopName || "Shop"} />
-              </div>
+              <ShopPhotoBlock storedPath={selected.shopPic} alt={selected.shopName || "Shop"} />
             ) : null}
 
             <div className="flex flex-wrap justify-end gap-2 pt-3 border-t border-slate-100">
@@ -232,11 +233,56 @@ function StatusPill({ status }) {
   );
 }
 
-function motionOrImg({ src, alt }) {
+function ShopPhotoThumb({ storedPath, alt }) {
+  if (!storedPath) {
+    return <span className="text-slate-300 text-xs">—</span>;
+  }
   return (
-    <div className="relative w-full max-w-xs aspect-[4/3] rounded-lg overflow-hidden border border-slate-200">
+    <div className="h-10 w-10 rounded-md overflow-hidden border border-slate-200 bg-slate-50">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={alt} className="object-cover w-full h-full" />
+      <img
+        src={publicUploadUrl(storedPath)}
+        alt={alt}
+        className="h-full w-full object-cover"
+        onError={(e) => {
+          e.currentTarget.style.display = "none";
+        }}
+      />
+    </div>
+  );
+}
+
+function ShopPhotoBlock({ storedPath, alt }) {
+  const src = publicUploadUrl(storedPath);
+  const [failed, setFailed] = useState(false);
+
+  return (
+    <div>
+      <p className="text-stone-400 text-xs mb-2">Shop photo</p>
+      {failed ? (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          <p className="font-medium">Image missing on server</p>
+          <p className="text-xs mt-1 break-all text-amber-800">Stored path: {storedPath}</p>
+          <a href={src} target="_blank" rel="noopener noreferrer" className="admin-link text-xs mt-2 inline-block">
+            Open image URL
+          </a>
+        </div>
+      ) : (
+        <div className="relative w-full max-w-xs aspect-[4/3] rounded-lg overflow-hidden border border-slate-200">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={src}
+            alt={alt}
+            className="object-cover w-full h-full"
+            onError={() => setFailed(true)}
+          />
+        </div>
+      )}
+      {!failed ? (
+        <a href={src} target="_blank" rel="noopener noreferrer" className="admin-link text-xs mt-2 inline-block">
+          Open full image
+        </a>
+      ) : null}
     </div>
   );
 }

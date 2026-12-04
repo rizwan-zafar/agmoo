@@ -21,7 +21,7 @@ const STEPS = [
   {
     word: "Arrive",
     title: "Pay on delivery",
-    desc: "Cash on Delivery nationwide. No account required.",
+    desc: "Cash on Delivery nationwide. Sign in at checkout to order.",
   },
 ];
 

@@ -8,6 +8,7 @@ import { useCustomerSession } from "@/components/account/useCustomerSession";
 import Button from "@/components/common/Button";
 import Spinner from "@/components/common/Spinner";
 import BrandMark from "@/components/common/BrandMark";
+import { publicUploadUrl } from "@/lib/utils";
 
 export default function AccountPage() {
   const router = useRouter();
@@ -58,7 +59,7 @@ export default function AccountPage() {
                   <p className="text-xs font-bold uppercase tracking-wide text-slate-500 mb-2">Shop photo</p>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={customer.shopPic}
+                    src={publicUploadUrl(customer.shopPic)}
                     alt={customer.shopName || "Shop"}
                     className="max-h-40 rounded-xl border border-slate-200 object-cover"
                   />

@@ -2,15 +2,21 @@
 
 import { useRef, useState } from "react";
 import { useToast } from "@/components/common/ToastContext";
+import { publicUploadUrl } from "@/lib/utils";
 
-export default function ShopPicUploader({ value, onChange, error }) {
+export default function ShopPicUploader({ value, onChange, error, onUploadingChange }) {
   const inputRef = useRef(null);
   const [uploading, setUploading] = useState(false);
   const { showToast } = useToast();
 
+  const setUploadingState = (next) => {
+    setUploading(next);
+    onUploadingChange?.(next);
+  };
+
   const handleFile = async (file) => {
     if (!file) return;
-    setUploading(true);
+    setUploadingState(true);
     try {
       const formData = new FormData();
       formData.append("file", file);
@@ -24,18 +30,20 @@ export default function ShopPicUploader({ value, onChange, error }) {
     } catch {
       showToast("Upload failed. Please try again.", "error");
     } finally {
-      setUploading(false);
+      setUploadingState(false);
     }
   };
+
+  const previewSrc = value ? publicUploadUrl(value) : "";
 
   return (
     <div className="flex flex-col gap-1.5">
       <span className="text-sm font-medium text-stone-700">Shop photo</span>
       <div className="flex items-center gap-4 rounded-xl border border-slate-200/80 bg-white p-3">
         <div className="h-20 w-20 rounded-lg overflow-hidden bg-stone-100 border border-stone-200 flex items-center justify-center flex-shrink-0">
-          {value ? (
+          {previewSrc ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={value} alt="Shop preview" className="h-full w-full object-cover" />
+            <img src={previewSrc} alt="Shop preview" className="h-full w-full object-cover" />
           ) : (
             <span className="text-2xl text-stone-300" aria-hidden>
               🏪
@@ -46,7 +54,7 @@ export default function ShopPicUploader({ value, onChange, error }) {
           <input
             ref={inputRef}
             type="file"
-            accept="image/jpeg,image/png,image/webp,image/gif"
+            accept="image/jpeg,image/png,image/webp,image/gif,image/*"
             className="hidden"
             onChange={(e) => handleFile(e.target.files?.[0])}
           />
@@ -62,7 +70,8 @@ export default function ShopPicUploader({ value, onChange, error }) {
             <button
               type="button"
               onClick={() => onChange("")}
-              className="text-xs text-red-600 hover:text-red-800 text-left"
+              disabled={uploading}
+              className="text-xs text-red-600 hover:text-red-800 text-left disabled:opacity-60"
             >
               Remove
             </button>
