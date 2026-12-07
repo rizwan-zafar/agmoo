@@ -57,7 +57,7 @@ export default function HeroScene() {
             Live 3D accessory studio
           </span>
           <h1 className="hero-3d-title font-display text-5xl sm:text-6xl lg:text-7xl font-extrabold leading-[0.95] mb-6">
-            Charge faster.
+            __Charge faster.
             <br />
             Last all day.
             <br />
