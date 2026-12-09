@@ -13,7 +13,7 @@ app
     createServer((req, res) => {
       handle(req, res, parse(req.url, true));
     }).listen(port, hostname, () => {
-      console.log(`Agmoo ready on ${hostname}:${port}`);
+      console.log(`Agmoo ready on port ${hostname}:${port}`);
     });
   })
   .catch((error) => {
