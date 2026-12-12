@@ -4,6 +4,7 @@ import { getAdminSessionFromRequest } from "@/lib/auth";
 import { slugify, ensureUniqueSlug, toPlain } from "@/lib/utils";
 import { validateProduct, hasErrors } from "@/lib/validation";
 import { productListInclude, normalizeVariants, normalizeProductImages, replaceProductVariants } from "@/lib/product";
+import { collectRemovedUploadPaths, releaseUploadPaths } from "@/lib/uploadCleanup";
 
 export async function GET(request, { params }) {
   const { id } = await params;
@@ -47,6 +48,11 @@ export async function PUT(request, { params }) {
   }
 
   const variants = normalizeVariants(data.variants);
+  const newImages =
+    data.images !== undefined
+      ? normalizeProductImages(data.images)
+      : normalizeProductImages(existing.images);
+  const removedImagePaths = collectRemovedUploadPaths(existing.images, newImages);
 
   const product = await prisma.$transaction(async (tx) => {
     await tx.product.update({
@@ -55,9 +61,7 @@ export async function PUT(request, { params }) {
         name: data.name.trim(),
         slug,
         description: data.description?.trim() || null,
-        images: data.images !== undefined
-          ? normalizeProductImages(data.images)
-          : normalizeProductImages(existing.images),
+        images: newImages,
         status: data.status || existing.status,
         categoryId: category.id,
       },
@@ -71,6 +75,8 @@ export async function PUT(request, { params }) {
     });
   });
 
+  await releaseUploadPaths(prisma, removedImagePaths, { productId });
+
   return NextResponse.json({ product: toPlain(product) });
 }
 
@@ -83,6 +89,11 @@ export async function DELETE(request, { params }) {
   const { id } = await params;
   const productId = Number(id);
 
+  const existing = await prisma.product.findUnique({ where: { id: productId } });
+  if (!existing) {
+    return NextResponse.json({ error: "Product not found" }, { status: 404 });
+  }
+
   const orderItemCount = await prisma.orderItem.count({ where: { productId } });
   if (orderItemCount > 0) {
     // Preserve order history integrity — deactivate instead of hard delete.
@@ -93,6 +104,8 @@ export async function DELETE(request, { params }) {
     });
   }
 
+  const imagePaths = normalizeProductImages(existing.images);
   await prisma.product.delete({ where: { id: productId } });
+  await releaseUploadPaths(prisma, imagePaths, { productId });
   return NextResponse.json({ success: true });
 }
