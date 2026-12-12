@@ -112,7 +112,7 @@ export default function Footer({
             </a>
           </p>
           <Link href="/admin/login" className={`text-center ${footerLink}`}>
-            Admin Loginsssss
+            Admin Login
           </Link>
         </div>
       </div>
