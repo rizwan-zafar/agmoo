@@ -6,7 +6,8 @@ import { useCart } from "@/components/cart/CartContext";
 import { useToast } from "@/components/common/ToastContext";
 import QuantitySelector from "./QuantitySelector";
 import Button from "@/components/common/Button";
-import { cheapestInStockVariant, salePrice } from "@/lib/product";
+import { cheapestInStockVariant, effectiveUnitPrice, salePrice } from "@/lib/product";
+import { formatCurrency } from "@/lib/utils";
 import PriceDisplay from "./PriceDisplay";
 import DistributorPriceTiersTable from "./DistributorPriceTiersTable";
 
@@ -25,6 +26,15 @@ export default function ProductDetailActions({ product, showDistributorPricing =
   const stock = Number(selected?.stock || 0);
   const outOfStock = stock <= 0;
   const allOutOfStock = variants.every((variant) => Number(variant.stock) <= 0);
+
+  const distributorUnitPrice = showDistributorPricing
+    ? effectiveUnitPrice({
+        retailPrice: selected?.price,
+        distributorPriceTiers: product.distributorPriceTiers,
+        quantity,
+        useDistributorPricing: true,
+      })
+    : null;
 
   const selectVariant = (variant) => {
     setSelectedId(variant.id);
@@ -79,8 +89,12 @@ export default function ProductDetailActions({ product, showDistributorPricing =
       )}
 
       <div className="flex items-center gap-3 flex-wrap">
-        <PriceDisplay variant={selected} size="lg" />
-        {salePrice(selected).onSale && (
+        <PriceDisplay
+          variant={selected}
+          size="lg"
+          unitPrice={showDistributorPricing ? distributorUnitPrice : undefined}
+        />
+        {salePrice(selected).onSale && !showDistributorPricing && (
           <span className="rounded-full bg-red-100 text-red-700 text-xs font-semibold px-3 py-1">
             Sale
           </span>
@@ -100,6 +114,16 @@ export default function ProductDetailActions({ product, showDistributorPricing =
         )}
       </div>
 
+      {showDistributorPricing && distributorUnitPrice != null && !outOfStock && (
+        <p className="text-sm text-stone-600">
+          Line total:{" "}
+          <span className="font-semibold text-brand-800">
+            {formatCurrency(distributorUnitPrice * quantity)}
+          </span>{" "}
+          for {quantity} unit{quantity === 1 ? "" : "s"} at your tier
+        </p>
+      )}
+
       {allOutOfStock ? (
         <div className="rounded-xl bg-stone-100 px-4 py-3 text-stone-600 font-medium">
           This product is currently out of stock.
@@ -112,7 +136,12 @@ export default function ProductDetailActions({ product, showDistributorPricing =
         <>
           <div className="flex items-center gap-4">
             <span className="text-sm font-medium text-stone-600">Quantity:</span>
-            <QuantitySelector quantity={quantity} onChange={setQuantity} max={stock} />
+            <QuantitySelector
+              quantity={quantity}
+              onChange={setQuantity}
+              max={stock}
+              editable={showDistributorPricing}
+            />
           </div>
           <div className="flex flex-col sm:flex-row gap-3">
             <Button onClick={handleAddToCart} size="lg" className="flex-1">

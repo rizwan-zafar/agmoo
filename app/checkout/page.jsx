@@ -17,7 +17,7 @@ import { formatCurrency } from "@/lib/utils";
 import PageBanner from "@/components/common/PageBanner";
 
 export default function CheckoutPage() {
-  const { items, subtotal, hydrated, clearCart } = useCart();
+  const { items, subtotal, hydrated, clearCart, getLinePricing } = useCart();
   const { showToast } = useToast();
   const router = useRouter();
   const { customer, loading: authLoading, logout, refresh } = useCustomerSession();
@@ -105,26 +105,28 @@ export default function CheckoutPage() {
     <div className="rounded-2xl border border-stone-200 bg-white p-6 sticky top-24">
       <h2 className="font-semibold text-lg text-stone-800 mb-4">Order Summary</h2>
       <div className="flex flex-col gap-3 max-h-72 overflow-y-auto pr-1">
-        {items.map((item) => (
-          <div key={item.variantId} className="flex items-center gap-3">
-            <div className="h-12 w-12 rounded-lg overflow-hidden bg-brand-50 flex items-center justify-center flex-shrink-0">
-              {item.image ? (
-                <img src={item.image} alt={item.name} className="h-full w-full object-cover" />
-              ) : (
-                <span className="text-xl">⚡</span>
-              )}
+        {items.map((item) => {
+          const { unitPrice, lineTotal } = getLinePricing(item);
+          return (
+            <div key={item.variantId} className="flex items-center gap-3">
+              <div className="h-12 w-12 rounded-lg overflow-hidden bg-brand-50 flex items-center justify-center flex-shrink-0">
+                {item.image ? (
+                  <img src={item.image} alt={item.name} className="h-full w-full object-cover" />
+                ) : (
+                  <span className="text-xl">⚡</span>
+                )}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-stone-800 line-clamp-1">{item.name}</p>
+                <p className="text-xs text-stone-500">
+                  {item.variantName ? `${item.variantName} · ` : ""}Qty: {item.quantity} ·{" "}
+                  {formatCurrency(unitPrice)} ea.
+                </p>
+              </div>
+              <span className="text-sm font-semibold text-stone-800">{formatCurrency(lineTotal)}</span>
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-stone-800 line-clamp-1">{item.name}</p>
-              <p className="text-xs text-stone-500">
-                {item.variantName ? `${item.variantName} · ` : ""}Qty: {item.quantity}
-              </p>
-            </div>
-            <span className="text-sm font-semibold text-stone-800">
-              {formatCurrency(item.price * item.quantity)}
-            </span>
-          </div>
-        ))}
+          );
+        })}
       </div>
       <div className="border-t border-stone-200 mt-4 pt-4 flex justify-between font-bold text-stone-800 text-lg">
         <span>Total</span>

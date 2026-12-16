@@ -6,7 +6,8 @@ import QuantitySelector from "@/components/products/QuantitySelector";
 import { formatCurrency } from "@/lib/utils";
 
 export default function CartItemRow({ item }) {
-  const { updateQuantity, removeItem } = useCart();
+  const { updateQuantity, removeItem, useDistributorPricing, getLinePricing } = useCart();
+  const { unitPrice, lineTotal, retailUnitPrice } = getLinePricing(item);
 
   return (
     <div className="flex items-center gap-4 py-5 border-b border-stone-100 last:border-0">
@@ -27,7 +28,12 @@ export default function CartItemRow({ item }) {
         {item.variantName && (
           <p className="text-sm text-brand-700 mt-0.5">{item.variantName}</p>
         )}
-        <p className="text-sm text-stone-500 mt-0.5">{formatCurrency(item.price)} each</p>
+        <p className="text-sm text-stone-500 mt-0.5">
+          {formatCurrency(unitPrice)} each
+          {useDistributorPricing && unitPrice < retailUnitPrice ? (
+            <span className="line-through text-stone-400 ml-2">{formatCurrency(retailUnitPrice)}</span>
+          ) : null}
+        </p>
         {item.quantity >= item.stock && (
           <p className="text-xs text-amber-600 mt-1">Max available stock reached</p>
         )}
@@ -39,6 +45,7 @@ export default function CartItemRow({ item }) {
           max={item.stock}
           onChange={(q) => updateQuantity(item.variantId, q)}
           size="sm"
+          editable={useDistributorPricing}
         />
         <button
           onClick={() => removeItem(item.variantId)}
@@ -49,7 +56,7 @@ export default function CartItemRow({ item }) {
       </div>
 
       <div className="hidden sm:block w-24 text-right font-semibold text-stone-800">
-        {formatCurrency(item.price * item.quantity)}
+        {formatCurrency(lineTotal)}
       </div>
     </div>
   );

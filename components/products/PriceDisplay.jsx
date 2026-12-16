@@ -1,8 +1,11 @@
 import { formatCurrency } from "@/lib/utils";
 import { salePrice } from "@/lib/product";
 
-export default function PriceDisplay({ variant, prefix = "", size = "md" }) {
-  const { price, compareAt, onSale } = salePrice(variant);
+export default function PriceDisplay({ variant, prefix = "", size = "md", unitPrice }) {
+  const retail = salePrice(variant);
+  const price = unitPrice != null ? Number(unitPrice) : retail.price;
+  const compareAt = unitPrice != null ? retail.price : retail.compareAt;
+  const onSale = unitPrice != null ? retail.price > price : retail.onSale;
   const priceClass = size === "lg" ? "text-3xl font-bold text-brand-700" : "text-lg font-bold text-brand-700";
   const wasClass = size === "lg" ? "text-lg font-medium text-stone-400 line-through" : "text-sm font-medium text-stone-400 line-through";
 
