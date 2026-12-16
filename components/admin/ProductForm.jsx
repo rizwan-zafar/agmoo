@@ -7,11 +7,22 @@ import Textarea from "@/components/common/Textarea";
 import Select from "@/components/common/Select";
 import Button from "@/components/common/Button";
 import ProductImagesUploader from "@/components/admin/ProductImagesUploader";
-import { normalizeProductImages } from "@/lib/product";
+import DistributorPriceTiersEditor from "@/components/admin/DistributorPriceTiersEditor";
+import { normalizeDistributorPriceTiers, normalizeProductImages } from "@/lib/product";
 import { useToast } from "@/components/common/ToastContext";
 
 function emptyVariant() {
   return { name: "", price: "", compareAtPrice: "", stock: "" };
+}
+
+function initialDistributorTiers(product) {
+  const tiers = normalizeDistributorPriceTiers(product?.distributorPriceTiers);
+  if (!tiers.length) return [{ minQty: "", maxQty: "", price: "" }];
+  return tiers.map((tier) => ({
+    minQty: tier.minQty,
+    maxQty: tier.maxQty ?? "",
+    price: tier.price,
+  }));
 }
 
 function initialVariants(product) {
@@ -43,6 +54,7 @@ export default function ProductForm({ product }) {
     status: product?.status || "ACTIVE",
     images: normalizeProductImages(product?.images),
     variants: initialVariants(product),
+    distributorPriceTiers: initialDistributorTiers(product),
   });
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
@@ -89,6 +101,12 @@ export default function ProductForm({ product }) {
       status: form.status,
       images: normalizeProductImages(form.images),
       variants: form.variants,
+      distributorPriceTiers: form.distributorPriceTiers.filter(
+        (tier) =>
+          String(tier.minQty || "").trim() ||
+          String(tier.maxQty || "").trim() ||
+          String(tier.price || "").trim()
+      ),
     };
 
     try {
@@ -214,6 +232,12 @@ export default function ProductForm({ product }) {
           ))}
         </div>
       </div>
+
+      <DistributorPriceTiersEditor
+        value={form.distributorPriceTiers}
+        onChange={(distributorPriceTiers) => setForm((f) => ({ ...f, distributorPriceTiers }))}
+        error={errors.distributorPriceTiers}
+      />
 
       <ProductImagesUploader
         value={form.images}

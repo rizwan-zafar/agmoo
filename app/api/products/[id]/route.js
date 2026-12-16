@@ -3,7 +3,13 @@ import { prisma } from "@/lib/db";
 import { getAdminSessionFromRequest } from "@/lib/auth";
 import { slugify, ensureUniqueSlug, toPlain } from "@/lib/utils";
 import { validateProduct, hasErrors } from "@/lib/validation";
-import { productListInclude, normalizeVariants, normalizeProductImages, replaceProductVariants } from "@/lib/product";
+import {
+  productListInclude,
+  normalizeVariants,
+  normalizeProductImages,
+  normalizeDistributorPriceTiers,
+  replaceProductVariants,
+} from "@/lib/product";
 import { collectRemovedUploadPaths, releaseUploadPaths } from "@/lib/uploadCleanup";
 
 export async function GET(request, { params }) {
@@ -62,6 +68,7 @@ export async function PUT(request, { params }) {
         slug,
         description: data.description?.trim() || null,
         images: newImages,
+        distributorPriceTiers: normalizeDistributorPriceTiers(data.distributorPriceTiers),
         status: data.status || existing.status,
         categoryId: category.id,
       },

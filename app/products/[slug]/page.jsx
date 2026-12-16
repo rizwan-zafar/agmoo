@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
+import { getCustomerSession } from "@/lib/auth";
 import { toPlain } from "@/lib/utils";
 import { productDetailInclude, productListInclude } from "@/lib/product";
 import ProductDetailActions from "@/components/products/ProductDetailActions";
@@ -44,6 +45,21 @@ export default async function ProductDetailPage({ params }) {
 
   const images = normalizeProductImages(product.images);
 
+  const session = await getCustomerSession();
+  let showDistributorPricing = false;
+  if (session?.customerId) {
+    const customer = await prisma.customer.findUnique({
+      where: { id: session.customerId },
+      select: { role: true, status: true },
+    });
+    showDistributorPricing =
+      customer?.role === "DISTRIBUTOR" && customer?.status === "ACTIVE";
+  }
+
+  const productForActions = showDistributorPricing
+    ? product
+    : { ...product, distributorPriceTiers: undefined };
+
   return (
     <div className="container-app py-10">
       <nav className="text-sm text-stone-500 mb-6">
@@ -74,7 +90,10 @@ export default async function ProductDetailPage({ params }) {
             <p className="text-stone-600 leading-relaxed">{product.description}</p>
           )}
 
-          <ProductDetailActions product={product} />
+          <ProductDetailActions
+            product={productForActions}
+            showDistributorPricing={showDistributorPricing}
+          />
 
           <div className="border-t border-stone-200 pt-5 text-sm text-stone-500 space-y-1.5">
             <p>Cash on Delivery available</p>

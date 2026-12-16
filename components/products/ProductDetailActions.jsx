@@ -8,8 +8,9 @@ import QuantitySelector from "./QuantitySelector";
 import Button from "@/components/common/Button";
 import { cheapestInStockVariant, salePrice } from "@/lib/product";
 import PriceDisplay from "./PriceDisplay";
+import DistributorPriceTiersTable from "./DistributorPriceTiersTable";
 
-export default function ProductDetailActions({ product }) {
+export default function ProductDetailActions({ product, showDistributorPricing = false }) {
   const variants = Array.isArray(product.variants) && product.variants.length
     ? product.variants
     : [{ id: null, name: "Standard", price: product.price, stock: product.stock }];
@@ -69,6 +70,13 @@ export default function ProductDetailActions({ product }) {
           })}
         </div>
       </div>
+
+      {showDistributorPricing && (
+        <DistributorPriceTiersTable
+          tiers={product.distributorPriceTiers}
+          highlightQuantity={quantity}
+        />
+      )}
 
       <div className="flex items-center gap-3 flex-wrap">
         <PriceDisplay variant={selected} size="lg" />

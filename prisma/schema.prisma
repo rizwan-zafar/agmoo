@@ -83,6 +83,7 @@ model Product {
   description String?       @db.Text
   price       Decimal       @db.Decimal(10, 2)
   images      Json?
+  distributorPriceTiers Json?
   stock       Int           @default(0)
   status      ProductStatus @default(ACTIVE)
   createdAt   DateTime      @default(now())

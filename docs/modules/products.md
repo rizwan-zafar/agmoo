@@ -39,3 +39,5 @@ Lets customers browse and open accessory products.
 Write new work here. Newest first. Tick the box when it is done.
 
 - [x] Up to 5 product images in admin (`ProductImagesUploader`); detail page carousel (`ProductImageCarousel`).
+
+- [x] Distributor volume pricing: admin tiers (`DistributorPriceTiersEditor`), detail table for approved distributors (`DistributorPriceTiersTable`); checkout uses tiers for distributor orders.

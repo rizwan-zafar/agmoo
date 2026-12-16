@@ -3,7 +3,12 @@ import { prisma } from "@/lib/db";
 import { getAdminSessionFromRequest } from "@/lib/auth";
 import { slugify, ensureUniqueSlug, toPlain } from "@/lib/utils";
 import { validateProduct, hasErrors } from "@/lib/validation";
-import { productListInclude, normalizeVariants, normalizeProductImages } from "@/lib/product";
+import {
+  productListInclude,
+  normalizeVariants,
+  normalizeProductImages,
+  normalizeDistributorPriceTiers,
+} from "@/lib/product";
 
 export async function GET(request) {
   const { searchParams } = request.nextUrl;
@@ -80,6 +85,7 @@ export async function POST(request) {
       price: minPrice,
       stock: totalStock,
       images: normalizeProductImages(data.images),
+      distributorPriceTiers: normalizeDistributorPriceTiers(data.distributorPriceTiers),
       status: data.status || "ACTIVE",
       categoryId: category.id,
       variants: {

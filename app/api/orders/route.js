@@ -4,7 +4,7 @@ import { getAdminSessionFromRequest, getCustomerSessionFromRequest } from "@/lib
 import { generateOrderNumber, toPlain } from "@/lib/utils";
 import { validateCheckout, hasErrors } from "@/lib/validation";
 import { sendOrderEmails } from "@/lib/mail";
-import { syncProductSummary } from "@/lib/product";
+import { resolveDistributorUnitPrice, syncProductSummary } from "@/lib/product";
 
 export async function GET(request) {
   const session = getAdminSessionFromRequest(request);
@@ -66,6 +66,8 @@ export async function POST(request) {
       return NextResponse.json({ error: "Your account cannot place orders." }, { status: 403 });
     }
 
+    const useDistributorPricing = customer.role === "DISTRIBUTOR";
+
     const data = await request.json();
     const errors = validateCheckout(data);
     if (hasErrors(errors)) {
@@ -124,14 +126,18 @@ export async function POST(request) {
 
         touchedProducts.add(productId);
 
-        const subtotal = Number(variant.price) * quantity;
+        const tierPrice = useDistributorPricing
+          ? resolveDistributorUnitPrice(variant.product.distributorPriceTiers, quantity)
+          : null;
+        const unitPrice = tierPrice != null ? tierPrice : Number(variant.price);
+        const subtotal = unitPrice * quantity;
         total += subtotal;
         orderItemsData.push({
           productId: variant.product.id,
           variantId: variant.id,
           productName: variant.product.name,
           variantName: variant.name,
-          price: variant.price,
+          price: unitPrice,
           quantity,
           subtotal,
         });
