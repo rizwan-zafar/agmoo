@@ -68,6 +68,16 @@ export default function AccountPage() {
             </div>
 
             <div className="px-6 sm:px-8 pb-8 flex flex-col sm:flex-row gap-3">
+              {customer.role === "DISTRIBUTOR" ? (
+                <>
+                  <Button as={Link} href="/generate-bill" className="flex-1 rounded-xl">
+                    Generate bill
+                  </Button>
+                  <Button as={Link} href="/account/bills" variant="secondary" className="flex-1 rounded-xl">
+                    Bill history
+                  </Button>
+                </>
+              ) : null}
               <Button as={Link} href="/products" variant="secondary" className="flex-1 rounded-xl">
                 Shop
               </Button>

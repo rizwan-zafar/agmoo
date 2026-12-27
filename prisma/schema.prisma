@@ -130,9 +130,41 @@ model Customer {
   createdAt DateTime       @default(now())
   updatedAt DateTime       @updatedAt
 
-  orders Order[]
+  orders            Order[]
+  distributorBills  DistributorBill[]
 
   @@map("customers")
+}
+
+model DistributorBill {
+  id               Int      @id @default(autoincrement())
+  billNumber       String   @unique
+  idempotencyKey   String?  @unique
+  distributorId    Int
+  distributor      Customer @relation(fields: [distributorId], references: [id], onDelete: Cascade)
+
+  billDate         DateTime
+  shopkeeperName   String
+  shopName         String
+  shopPhone        String
+  shopAddress      String   @db.Text
+
+  customerName     String
+  customerEmail    String
+  customerPhone    String
+
+  productId        Int?
+  productName      String
+  isCustomProduct  Boolean  @default(false)
+
+  warrantyStartDate DateTime
+  warrantyEndDate   DateTime
+
+  emailSentAt      DateTime?
+  createdAt        DateTime @default(now())
+
+  @@index([distributorId, createdAt])
+  @@map("distributor_bills")
 }
 
 model Order {

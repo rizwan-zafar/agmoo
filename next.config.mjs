@@ -8,6 +8,7 @@ const nextConfig = {
     "@prisma/client",
     "@prisma/adapter-mariadb",
     "mariadb",
+    "pdfkit",
   ],
 };
 

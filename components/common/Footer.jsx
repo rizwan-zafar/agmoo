@@ -50,6 +50,11 @@ export default function Footer({
                 Distributor Login
               </Link>
             </li>
+            <li>
+              <Link href="/generate-bill" className={footerLink}>
+                Generate warranty bill
+              </Link>
+            </li>
           </ul>
         </div>
 

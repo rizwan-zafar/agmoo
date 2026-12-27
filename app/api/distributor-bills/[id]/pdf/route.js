@@ -1,0 +1,29 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/db";
+import { toPlain } from "@/lib/utils";
+import { requireActiveDistributorFromRequest } from "@/lib/distributorAuth";
+import { buildBillPdfBuffer } from "@/lib/billPdf";
+
+export async function GET(request, { params }) {
+  const auth = await requireActiveDistributorFromRequest(request);
+  if (auth.error) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
+  }
+
+  const { id } = await params;
+  const bill = await prisma.distributorBill.findUnique({ where: { id: Number(id) } });
+  if (!bill || bill.distributorId !== auth.customer.id) {
+    return NextResponse.json({ error: "Bill not found" }, { status: 404 });
+  }
+
+  const plain = toPlain(bill);
+  const buffer = await buildBillPdfBuffer(plain);
+
+  return new NextResponse(buffer, {
+    status: 200,
+    headers: {
+      "Content-Type": "application/pdf",
+      "Content-Disposition": `attachment; filename="warranty-bill-${bill.billNumber}.pdf"`,
+    },
+  });
+}
