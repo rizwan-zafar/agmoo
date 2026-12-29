@@ -1,0 +1,1 @@
+ALTER TABLE `distributor_bills` ADD COLUMN `productPrice` DECIMAL(10, 2) NOT NULL DEFAULT 0;
