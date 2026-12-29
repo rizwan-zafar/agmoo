@@ -93,7 +93,7 @@ export default function DistributorBillsPage() {
                     <th className="px-4 py-3">Customer</th>
                     <th className="px-4 py-3">Product</th>
                     <th className="px-4 py-3">Warranty expires</th>
-                    <th className="px-4 py-3 text-right">PDF</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -107,12 +107,20 @@ export default function DistributorBillsPage() {
                       </td>
                       <td className="px-4 py-3 text-stone-700">{bill.productName}</td>
                       <td className="px-4 py-3 text-stone-600">{formatDate(bill.warrantyEndDate)}</td>
-                      <td className="px-4 py-3 text-right">
+                      <td className="px-4 py-3 text-right whitespace-nowrap">
+                        <a
+                          href={`/api/distributor-bills/${bill.id}/preview`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-brand-700 font-semibold hover:underline mr-3"
+                        >
+                          View
+                        </a>
                         <a
                           href={`/api/distributor-bills/${bill.id}/pdf`}
                           className="text-brand-700 font-semibold hover:underline"
                         >
-                          Download
+                          PDF
                         </a>
                       </td>
                     </tr>

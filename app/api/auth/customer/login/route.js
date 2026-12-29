@@ -6,7 +6,9 @@ import {
   signCustomerToken,
   verifyPassword,
 } from "@/lib/auth";
+import { issueVerificationCode } from "@/lib/email-verification";
 import { toPublicCustomer } from "@/lib/customer";
+import { isMailConfigured, sendVerificationEmail } from "@/lib/mail";
 import { hasErrors, validateCustomerLogin } from "@/lib/validation";
 
 const STATUS_MESSAGES = {
@@ -32,6 +34,21 @@ export async function POST(request) {
     const valid = await verifyPassword(data.password, customer.password);
     if (!valid) {
       return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
+    }
+
+    if (!customer.emailVerifiedAt && isMailConfigured()) {
+      const issued = await issueVerificationCode(email);
+      if (!issued.throttled && issued.code) {
+        await sendVerificationEmail({ to: email, name: customer.name, code: issued.code });
+      }
+      return NextResponse.json(
+        {
+          error: "Please verify your email. We sent you a new 6-digit code.",
+          needsVerification: true,
+          email,
+        },
+        { status: 403 }
+      );
     }
 
     if (customer.status !== "ACTIVE") {

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { toPlain } from "@/lib/utils";
 import { requireActiveDistributorFromRequest } from "@/lib/distributorAuth";
 import { buildBillPdfBuffer } from "@/lib/billPdf";
+import { getSiteSettings, pickFooterFields } from "@/lib/siteSettings";
 
 export async function GET(request, { params }) {
   const auth = await requireActiveDistributorFromRequest(request);
@@ -17,7 +18,8 @@ export async function GET(request, { params }) {
   }
 
   const plain = toPlain(bill);
-  const buffer = await buildBillPdfBuffer(plain);
+  const brand = pickFooterFields(await getSiteSettings());
+  const buffer = await buildBillPdfBuffer(plain, brand);
 
   return new NextResponse(buffer, {
     status: 200,

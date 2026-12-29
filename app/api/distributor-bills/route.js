@@ -8,6 +8,7 @@ import {
   validateDistributorBillPayload,
 } from "@/lib/bill";
 import { sendBillEmail } from "@/lib/mail";
+import { getSiteSettings, pickFooterFields } from "@/lib/siteSettings";
 import { hasErrors } from "@/lib/validation";
 
 export async function GET(request) {
@@ -84,6 +85,7 @@ export async function POST(request) {
       customerPhone: normalized.customerPhone,
       productId: normalized.productId,
       productName: normalized.productName,
+      productPrice: normalized.productPrice,
       isCustomProduct: normalized.isCustomProduct,
       warrantyStartDate: warranty.warrantyStartDate,
       warrantyEndDate: warranty.warrantyEndDate,
@@ -91,7 +93,8 @@ export async function POST(request) {
   });
 
   const plain = toPlain(bill);
-  const html = buildBillHtml(plain);
+  const brand = pickFooterFields(await getSiteSettings());
+  const html = buildBillHtml(plain, { brand });
   const mailResult = await sendBillEmail(plain, html);
   if (mailResult.sent) {
     await prisma.distributorBill.update({

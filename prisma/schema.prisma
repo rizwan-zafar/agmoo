@@ -117,9 +117,10 @@ model ProductVariant {
 }
 
 model Customer {
-  id        Int            @id @default(autoincrement())
-  name      String
-  email     String         @unique
+  id              Int            @id @default(autoincrement())
+  name            String
+  email           String         @unique
+  emailVerifiedAt DateTime?
   shopName  String         @default("")
   shopPic   String?
   address   String         @db.Text
@@ -155,6 +156,7 @@ model DistributorBill {
 
   productId        Int?
   productName      String
+  productPrice     Decimal  @db.Decimal(10, 2)
   isCustomProduct  Boolean  @default(false)
 
   warrantyStartDate DateTime
@@ -222,6 +224,17 @@ model Blog {
   updatedAt     DateTime   @updatedAt
 
   @@map("blogs")
+}
+
+model EmailVerification {
+  id         Int      @id @default(autoincrement())
+  email      String   @unique
+  codeHash   String
+  expiresAt  DateTime
+  attempts   Int      @default(0)
+  lastSentAt DateTime @default(now())
+
+  @@map("email_verifications")
 }
 
 model ContactMessage {

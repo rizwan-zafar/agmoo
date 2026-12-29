@@ -39,6 +39,7 @@ export default function GenerateBillPage() {
     customerEmail: "",
     customerPhone: "",
     productName: "",
+    productPrice: "",
     productId: null,
     isCustomProduct: false,
   }));
@@ -176,6 +177,14 @@ export default function GenerateBillPage() {
             <div className="flex flex-wrap gap-3 mt-4">
               <Button
                 as="a"
+                href={`/api/distributor-bills/${lastBill.id}/preview`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                View bill
+              </Button>
+              <Button
+                as="a"
                 href={`/api/distributor-bills/${lastBill.id}/pdf`}
                 variant="secondary"
               >
@@ -265,6 +274,16 @@ export default function GenerateBillPage() {
             error={errors.productName}
             onSelect={(payload) => setForm((f) => ({ ...f, ...payload }))}
             onCustomChange={(payload) => setForm((f) => ({ ...f, ...payload }))}
+          />
+          <Input
+            label="Product price (Rs.)"
+            type="number"
+            min="0"
+            step="0.01"
+            value={form.productPrice}
+            onChange={(e) => setForm((f) => ({ ...f, productPrice: e.target.value }))}
+            error={errors.productPrice}
+            required
           />
 
           {warrantyPreview ? (

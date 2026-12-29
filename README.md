@@ -32,14 +32,15 @@ NEXT_PUBLIC_SITE_URL="http://localhost:3000"
 ADMIN_SEED_EMAIL="admin@agmoo.com"
 ADMIN_SEED_PASSWORD="Admin@123"
 ADMIN_NOTIFY_EMAIL="admin@agmoo.com"
-SMTP_HOST="smtp.gmail.com"
-SMTP_PORT="587"
-SMTP_USER=""
+SMTP_HOST="uk1.mycloudhostingpanel.com"
+SMTP_PORT="465"
+SMTP_SECURE="true"
+SMTP_USER="hello@agmoo.com"
 SMTP_PASS=""
-SMTP_FROM="Agmoo <noreply@agmoo.com>"
+SMTP_FROM="Agmoo <hello@agmoo.com>"
 ```
 
-Fill in `SMTP_USER` and `SMTP_PASS` to send order emails. If SMTP is empty, orders still work — emails are skipped.
+Fill in `SMTP_PASS` for `hello@agmoo.com`. Verification codes, order receipts, and warranty bills are sent from that address. If SMTP is empty, orders still work and sign-up skips email verification (local dev).
 
 ### 3. Install, migrate, seed
 

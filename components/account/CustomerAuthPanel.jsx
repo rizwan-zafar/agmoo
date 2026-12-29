@@ -34,6 +34,9 @@ export default function CustomerAuthPanel({
   const [authErrors, setAuthErrors] = useState({});
   const [authSubmitting, setAuthSubmitting] = useState(false);
   const [shopPicUploading, setShopPicUploading] = useState(false);
+  const [verifyStep, setVerifyStep] = useState(null);
+  const [verifyCode, setVerifyCode] = useState("");
+  const [verifySubmitting, setVerifySubmitting] = useState(false);
 
   useEffect(() => {
     setAuthMode(initialMode);
@@ -52,6 +55,12 @@ export default function CustomerAuthPanel({
       const data = await res.json();
       if (!res.ok) {
         if (data.errors) setAuthErrors(data.errors);
+        if (data.needsVerification) {
+          setVerifyStep({ email: data.email || loginForm.email.trim().toLowerCase() });
+          setVerifyCode("");
+          showToast(data.error || "Check your email for a verification code.", "error");
+          return;
+        }
         showToast(data.error || "Could not sign in", "error");
         return;
       }
@@ -80,6 +89,12 @@ export default function CustomerAuthPanel({
         showToast(data.error || "Could not create account", "error");
         return;
       }
+      if (data.needsVerification) {
+        setVerifyStep({ email: data.email || registerForm.email.trim().toLowerCase() });
+        setVerifyCode("");
+        showToast(data.message || "Check your email for a verification code.");
+        return;
+      }
       if (data.pendingApproval) {
         showToast(data.message || "Application submitted — await admin approval.", "success");
         setRegisterForm(registerEmpty);
@@ -96,6 +111,100 @@ export default function CustomerAuthPanel({
   };
 
   const isDistributor = signupRole === "DISTRIBUTOR";
+
+  const handleVerifyEmail = async (e) => {
+    e.preventDefault();
+    if (!verifyStep?.email) return;
+    setVerifySubmitting(true);
+    try {
+      const res = await fetch("/api/auth/customer/verify-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: verifyStep.email, code: verifyCode.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || "Could not verify email", "error");
+        return;
+      }
+      if (data.pendingApproval) {
+        showToast(data.message || "Application submitted — await admin approval.", "success");
+        setVerifyStep(null);
+        setVerifyCode("");
+        setAuthMode("login");
+        return;
+      }
+      showToast("Email verified");
+      setVerifyStep(null);
+      onSuccess?.(data.customer);
+    } catch {
+      showToast("Network error. Please try again.", "error");
+    } finally {
+      setVerifySubmitting(false);
+    }
+  };
+
+  const handleResendCode = async () => {
+    if (!verifyStep?.email) return;
+    try {
+      await fetch("/api/auth/customer/resend-code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: verifyStep.email }),
+      });
+      showToast("If your account needs verification, we sent a new code.");
+    } catch {
+      showToast("Network error. Please try again.", "error");
+    }
+  };
+
+  if (verifyStep) {
+    return (
+      <div className="w-full max-w-md mx-auto">
+        <p className="text-center text-[11px] font-bold uppercase tracking-[0.22em] text-red-600 mb-5">
+          Verify email
+        </p>
+        <header className="text-center mb-8">
+          <h1 className="font-display text-3xl font-bold text-ink-900 tracking-tight">Check your email</h1>
+          <p className="text-slate-500 mt-2 text-sm leading-relaxed">
+            We sent a 6-digit code to <span className="font-semibold text-slate-700">{verifyStep.email}</span>.
+          </p>
+        </header>
+        <form onSubmit={handleVerifyEmail} className="flex flex-col gap-4">
+          <Input
+            label="Verification code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            value={verifyCode}
+            onChange={(e) => setVerifyCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+            placeholder="123456"
+            className="rounded-xl py-3 tracking-[0.35em] text-center text-lg font-semibold"
+            required
+          />
+          <Button type="submit" size="lg" loading={verifySubmitting} className="w-full rounded-xl">
+            Verify email
+          </Button>
+          <button
+            type="button"
+            onClick={handleResendCode}
+            className="text-sm font-semibold text-brand-700 hover:text-brand-800"
+          >
+            Send a new code
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setVerifyStep(null);
+              setVerifyCode("");
+            }}
+            className="text-sm font-medium text-slate-500 hover:text-slate-800"
+          >
+            Back
+          </button>
+        </form>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full">

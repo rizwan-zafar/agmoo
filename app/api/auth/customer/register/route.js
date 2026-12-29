@@ -6,7 +6,9 @@ import {
   sessionCookieOptions,
   signCustomerToken,
 } from "@/lib/auth";
+import { issueVerificationCode } from "@/lib/email-verification";
 import { toPublicCustomer } from "@/lib/customer";
+import { isMailConfigured, sendVerificationEmail } from "@/lib/mail";
 import { normalizePhone } from "@/lib/utils";
 import {
   hasErrors,
@@ -48,6 +50,7 @@ export async function POST(request) {
 
     const hashed = await hashPassword(data.password);
     const isDistributor = role === "DISTRIBUTOR";
+    const mailOn = isMailConfigured();
 
     const customer = await prisma.customer.create({
       data: {
@@ -60,8 +63,42 @@ export async function POST(request) {
         password: hashed,
         role,
         status: isDistributor ? "PENDING" : "ACTIVE",
+        emailVerifiedAt: mailOn ? null : new Date(),
       },
     });
+
+    if (mailOn) {
+      const issued = await issueVerificationCode(email);
+      if (issued.throttled) {
+        await prisma.customer.delete({ where: { id: customer.id } });
+        return NextResponse.json(
+          { error: "Please wait a minute before requesting another code, then try again." },
+          { status: 429 }
+        );
+      }
+
+      const mailResult = await sendVerificationEmail({
+        to: email,
+        name: customer.name,
+        code: issued.code,
+      });
+      if (!mailResult.sent) {
+        await prisma.customer.delete({ where: { id: customer.id } });
+        return NextResponse.json(
+          {
+            error:
+              "We could not send a verification email right now. Please try again in a few minutes.",
+          },
+          { status: 503 }
+        );
+      }
+
+      return NextResponse.json({
+        needsVerification: true,
+        email,
+        message: "We sent a 6-digit code to your email. Enter it below to finish signing up.",
+      });
+    }
 
     const publicCustomer = toPublicCustomer(customer);
 
