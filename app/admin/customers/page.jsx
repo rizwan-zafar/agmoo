@@ -22,6 +22,8 @@ export default function AdminCustomersPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [selected, setSelected] = useState(null);
   const [acting, setActing] = useState(false);
+  // { customer, related: counts | null, deleteRelated } while the delete dialog is open.
+  const [deleting, setDeleting] = useState(null);
   const { showToast } = useToast();
 
   const loadCustomers = async () => {
@@ -61,6 +63,40 @@ export default function AdminCustomersPage() {
       }
       showToast(`Customer ${action}d`);
       setSelected((prev) => (prev?.id === customerId ? data.customer : prev));
+      loadCustomers();
+    } catch {
+      showToast("Network error", "error");
+    } finally {
+      setActing(false);
+    }
+  };
+
+  const openDelete = async (customer) => {
+    setSelected(null);
+    setDeleting({ customer, related: null, deleteRelated: false });
+    try {
+      const res = await fetch(`/api/customers/${customer.id}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      setDeleting((prev) => (prev?.customer.id === customer.id ? { ...prev, related: data.related } : prev));
+    } catch {
+      showToast("Could not load this customer's records", "error");
+      setDeleting(null);
+    }
+  };
+
+  const confirmDelete = async () => {
+    const { customer, deleteRelated } = deleting;
+    setActing(true);
+    try {
+      const res = await fetch(`/api/customers/${customer.id}?related=${deleteRelated}`, { method: "DELETE" });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        showToast(data.error || "Could not delete customer", "error");
+        return;
+      }
+      showToast(deleteRelated ? "Customer and related records deleted" : "Customer deleted");
+      setDeleting(null);
       loadCustomers();
     } catch {
       showToast("Network error", "error");
@@ -202,6 +238,60 @@ export default function AdminCustomersPage() {
                   Unblock
                 </Button>
               ) : null}
+              <Button type="button" size="sm" variant="danger" disabled={acting} onClick={() => openDelete(selected)}>
+                Delete
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <Modal open={Boolean(deleting)} onClose={() => (acting ? null : setDeleting(null))} title="Delete customer">
+        {deleting && (
+          <div className="flex flex-col gap-4 text-sm">
+            <p className="text-stone-700">
+              Delete <strong>{deleting.customer.name}</strong> ({deleting.customer.email})? This cannot be undone.
+            </p>
+            {deleting.related ? (
+              <>
+                <label className="flex items-start gap-3 rounded-lg border border-slate-200 p-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 h-4 w-4"
+                    checked={deleting.deleteRelated}
+                    disabled={acting}
+                    onChange={(e) => setDeleting((prev) => ({ ...prev, deleteRelated: e.target.checked }))}
+                  />
+                  <span>
+                    <span className="font-medium text-stone-800">Also delete everything related to this customer</span>
+                    <span className="block text-stone-500 mt-1">
+                      Orders: {deleting.related.orders} · Warranty bills: {deleting.related.bills}
+                    </span>
+                  </span>
+                </label>
+                <p className={deleting.deleteRelated ? "text-red-700" : "text-stone-500"}>
+                  {deleting.deleteRelated
+                    ? "The account, its orders and its warranty bills will be permanently deleted."
+                    : "Only the account will be deleted. Orders and warranty bills stay in the database."}
+                </p>
+              </>
+            ) : (
+              <Spinner />
+            )}
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+              <Button type="button" size="sm" variant="secondary" disabled={acting} onClick={() => setDeleting(null)}>
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="danger"
+                loading={acting}
+                disabled={!deleting.related}
+                onClick={confirmDelete}
+              >
+                {deleting.deleteRelated ? "Delete everything" : "Delete customer"}
+              </Button>
             </div>
           </div>
         )}

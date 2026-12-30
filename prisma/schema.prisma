@@ -141,8 +141,8 @@ model DistributorBill {
   id               Int      @id @default(autoincrement())
   billNumber       String   @unique
   idempotencyKey   String?  @unique
-  distributorId    Int
-  distributor      Customer @relation(fields: [distributorId], references: [id], onDelete: Cascade)
+  distributorId    Int?
+  distributor      Customer? @relation(fields: [distributorId], references: [id], onDelete: SetNull)
 
   billDate         DateTime
   shopkeeperName   String
