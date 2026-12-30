@@ -12,7 +12,8 @@ import CustomerAuthLayout from "@/components/account/CustomerAuthLayout";
 import CustomerAuthPanel from "@/components/account/CustomerAuthPanel";
 import ProductSearchField from "@/components/bills/ProductSearchField";
 import { useToast } from "@/components/common/ToastContext";
-import { formatDate } from "@/lib/utils";
+import { formatCurrency, formatDate } from "@/lib/utils";
+import { MAX_BILL_ITEMS, MAX_ITEM_QUANTITY, billItemsTotal } from "@/lib/billItems";
 
 function todayInputValue() {
   const d = new Date();
@@ -20,6 +21,10 @@ function todayInputValue() {
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
+}
+
+function emptyItem(key) {
+  return { key, productName: "", productId: null, isCustomProduct: false, unitPrice: "", quantity: "1" };
 }
 
 export default function GenerateBillPage() {
@@ -38,11 +43,9 @@ export default function GenerateBillPage() {
     customerName: "",
     customerEmail: "",
     customerPhone: "",
-    productName: "",
-    productPrice: "",
-    productId: null,
-    isCustomProduct: false,
+    items: [emptyItem(0)],
   }));
+  const nextItemKeyRef = useRef(1);
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [lastBill, setLastBill] = useState(null);
@@ -68,6 +71,24 @@ export default function GenerateBillPage() {
     end.setFullYear(end.getFullYear() + 1);
     return { start, end };
   }, [form.billDate]);
+
+  const addItem = () => {
+    const item = emptyItem(nextItemKeyRef.current++);
+    setForm((f) => ({ ...f, items: [...f.items, item] }));
+  };
+
+  const removeItem = (key) => {
+    setForm((f) => ({ ...f, items: f.items.filter((item) => item.key !== key) }));
+    // Errors are indexed by row, so drop them when rows move.
+    setErrors((e) => ({ ...e, itemRows: undefined }));
+  };
+
+  const updateItem = (key, changes) => {
+    setForm((f) => ({
+      ...f,
+      items: f.items.map((item) => (item.key === key ? { ...item, ...changes } : item)),
+    }));
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -172,7 +193,7 @@ export default function GenerateBillPage() {
           <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 mb-8">
             <p className="font-semibold text-emerald-900">Bill {lastBill.billNumber} created</p>
             <p className="text-sm text-emerald-800 mt-1">
-              Customer: {lastBill.customerName} · Product: {lastBill.productName}
+              Customer: {lastBill.customerName} · {lastBill.productName} · Total: {formatCurrency(lastBill.productPrice)}
             </p>
             <div className="flex flex-wrap gap-3 mt-4">
               <Button
@@ -268,23 +289,76 @@ export default function GenerateBillPage() {
             />
           </div>
 
-          <ProductSearchField
-            value={form.productName}
-            productId={form.productId}
-            error={errors.productName}
-            onSelect={(payload) => setForm((f) => ({ ...f, ...payload }))}
-            onCustomChange={(payload) => setForm((f) => ({ ...f, ...payload }))}
-          />
-          <Input
-            label="Product price (Rs.)"
-            type="number"
-            min="0"
-            step="0.01"
-            value={form.productPrice}
-            onChange={(e) => setForm((f) => ({ ...f, productPrice: e.target.value }))}
-            error={errors.productPrice}
-            required
-          />
+          <hr className="border-stone-100" />
+
+          <div className="flex flex-col gap-4">
+            <p className="font-semibold text-stone-800">Products</p>
+            {form.items.map((item, index) => {
+              const rowErrors = errors.itemRows?.[index] || {};
+              return (
+                <div key={item.key} className="rounded-xl border border-stone-200 p-4 flex flex-col gap-4">
+                  <div className="flex items-center justify-between">
+                    <p className="text-sm font-medium text-stone-500">Item {index + 1}</p>
+                    {form.items.length > 1 ? (
+                      <button
+                        type="button"
+                        onClick={() => removeItem(item.key)}
+                        className="text-sm font-semibold text-red-600 hover:underline"
+                      >
+                        Remove
+                      </button>
+                    ) : null}
+                  </div>
+                  <ProductSearchField
+                    value={item.productName}
+                    productId={item.productId}
+                    error={rowErrors.productName}
+                    onSelect={(payload) => updateItem(item.key, payload)}
+                    onCustomChange={(payload) => updateItem(item.key, payload)}
+                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <Input
+                      id={`unitPrice-${item.key}`}
+                      label="Unit price (Rs.)"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={item.unitPrice}
+                      onChange={(e) => updateItem(item.key, { unitPrice: e.target.value })}
+                      error={rowErrors.unitPrice}
+                      required
+                    />
+                    <Input
+                      id={`quantity-${item.key}`}
+                      label="Quantity"
+                      type="number"
+                      min="1"
+                      max={MAX_ITEM_QUANTITY}
+                      step="1"
+                      value={item.quantity}
+                      onChange={(e) => updateItem(item.key, { quantity: e.target.value })}
+                      error={rowErrors.quantity}
+                      required
+                    />
+                  </div>
+                </div>
+              );
+            })}
+            {errors.items ? <p className="text-xs text-red-600">{errors.items}</p> : null}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={addItem}
+                disabled={form.items.length >= MAX_BILL_ITEMS}
+              >
+                + Add another product
+              </Button>
+              <p className="font-semibold text-stone-800">
+                Total: {formatCurrency(billItemsTotal(form.items))}
+              </p>
+            </div>
+          </div>
 
           {warrantyPreview ? (
             <div className="rounded-xl bg-red-50 border border-red-100 px-4 py-3 text-sm text-red-900">

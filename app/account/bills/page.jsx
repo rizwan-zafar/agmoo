@@ -6,7 +6,7 @@ import PageBanner from "@/components/common/PageBanner";
 import Button from "@/components/common/Button";
 import Spinner from "@/components/common/Spinner";
 import { useCustomerSession } from "@/components/account/useCustomerSession";
-import { formatDate } from "@/lib/utils";
+import { formatCurrency, formatDate } from "@/lib/utils";
 
 export default function DistributorBillsPage() {
   const { customer, loading } = useCustomerSession();
@@ -91,7 +91,8 @@ export default function DistributorBillsPage() {
                     <th className="px-4 py-3">Bill #</th>
                     <th className="px-4 py-3">Date</th>
                     <th className="px-4 py-3">Customer</th>
-                    <th className="px-4 py-3">Product</th>
+                    <th className="px-4 py-3">Products</th>
+                    <th className="px-4 py-3 text-right">Total</th>
                     <th className="px-4 py-3">Warranty expires</th>
                     <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
@@ -106,6 +107,9 @@ export default function DistributorBillsPage() {
                         <div className="text-xs text-stone-500">{bill.customerEmail}</div>
                       </td>
                       <td className="px-4 py-3 text-stone-700">{bill.productName}</td>
+                      <td className="px-4 py-3 text-right text-stone-700 whitespace-nowrap">
+                        {formatCurrency(bill.productPrice)}
+                      </td>
                       <td className="px-4 py-3 text-stone-600">{formatDate(bill.warrantyEndDate)}</td>
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         <a

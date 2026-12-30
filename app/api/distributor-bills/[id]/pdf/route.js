@@ -12,7 +12,10 @@ export async function GET(request, { params }) {
   }
 
   const { id } = await params;
-  const bill = await prisma.distributorBill.findUnique({ where: { id: Number(id) } });
+  const bill = await prisma.distributorBill.findUnique({
+    where: { id: Number(id) },
+    include: { items: { orderBy: { id: "asc" } } },
+  });
   if (!bill || bill.distributorId !== auth.customer.id) {
     return NextResponse.json({ error: "Bill not found" }, { status: 404 });
   }

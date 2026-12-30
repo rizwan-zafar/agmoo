@@ -165,8 +165,24 @@ model DistributorBill {
   emailSentAt      DateTime?
   createdAt        DateTime @default(now())
 
+  items DistributorBillItem[]
+
   @@index([distributorId, createdAt])
   @@map("distributor_bills")
+}
+
+model DistributorBillItem {
+  id              Int             @id @default(autoincrement())
+  billId          Int
+  bill            DistributorBill @relation(fields: [billId], references: [id], onDelete: Cascade)
+  productId       Int?
+  productName     String
+  unitPrice       Decimal         @db.Decimal(10, 2)
+  quantity        Int             @default(1)
+  isCustomProduct Boolean         @default(false)
+
+  @@index([billId])
+  @@map("distributor_bill_items")
 }
 
 model Order {

@@ -10,6 +10,7 @@ import {
 import { sendBillEmail } from "@/lib/mail";
 import { getSiteSettings, pickFooterFields } from "@/lib/siteSettings";
 import { hasErrors } from "@/lib/validation";
+import { billItemsTotal, summarizeBillItems } from "@/lib/billItems";
 
 export async function GET(request) {
   const auth = await requireActiveDistributorFromRequest(request);
@@ -20,6 +21,7 @@ export async function GET(request) {
   const bills = await prisma.distributorBill.findMany({
     where: { distributorId: auth.customer.id },
     orderBy: { createdAt: "desc" },
+    include: { items: { orderBy: { id: "asc" } } },
     take: 100,
   });
 
@@ -36,7 +38,10 @@ export async function POST(request) {
   const idempotencyKey = String(data.idempotencyKey || "").trim() || null;
 
   if (idempotencyKey) {
-    const existing = await prisma.distributorBill.findUnique({ where: { idempotencyKey } });
+    const existing = await prisma.distributorBill.findUnique({
+      where: { idempotencyKey },
+      include: { items: { orderBy: { id: "asc" } } },
+    });
     if (existing) {
       if (existing.distributorId !== auth.customer.id) {
         return NextResponse.json({ error: "Invalid request" }, { status: 409 });
@@ -54,14 +59,16 @@ export async function POST(request) {
     return NextResponse.json({ error: "Validation failed", errors }, { status: 422 });
   }
 
-  if (normalized.productId) {
-    const product = await prisma.product.findUnique({
-      where: { id: normalized.productId },
-      select: { id: true, name: true, status: true },
+  const { items } = normalized;
+  const productIds = [...new Set(items.map((item) => item.productId).filter(Boolean))];
+  if (productIds.length) {
+    const found = await prisma.product.findMany({
+      where: { id: { in: productIds }, status: "ACTIVE" },
+      select: { id: true },
     });
-    if (!product || product.status !== "ACTIVE") {
+    if (found.length !== productIds.length) {
       return NextResponse.json(
-        { error: "Validation failed", errors: { productId: "Product not found" } },
+        { error: "Validation failed", errors: { items: "A selected product is no longer available" } },
         { status: 422 }
       );
     }
@@ -83,13 +90,16 @@ export async function POST(request) {
       customerName: normalized.customerName,
       customerEmail: normalized.customerEmail,
       customerPhone: normalized.customerPhone,
-      productId: normalized.productId,
-      productName: normalized.productName,
-      productPrice: normalized.productPrice,
-      isCustomProduct: normalized.isCustomProduct,
+      // Summary of the item rows, used by list views.
+      productId: items[0].productId,
+      productName: summarizeBillItems(items),
+      productPrice: billItemsTotal(items),
+      isCustomProduct: items.every((item) => item.isCustomProduct),
+      items: { create: items },
       warrantyStartDate: warranty.warrantyStartDate,
       warrantyEndDate: warranty.warrantyEndDate,
     },
+    include: { items: { orderBy: { id: "asc" } } },
   });
 
   const plain = toPlain(bill);
