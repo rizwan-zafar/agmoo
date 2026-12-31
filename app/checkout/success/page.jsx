@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { getCustomerSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { toPlain, formatCurrency, formatDateTime } from "@/lib/utils";
 import Button from "@/components/common/Button";
@@ -10,8 +11,15 @@ export default async function CheckoutSuccessPage({ searchParams }) {
   const { order: orderNumber } = await searchParams;
   if (!orderNumber) notFound();
 
-  const order = await prisma.order.findUnique({
-    where: { orderNumber },
+  // Order numbers are guessable and this page shows personal details, so only the owner may see it.
+  const session = await getCustomerSession();
+  if (!session?.customerId) {
+    const next = `/checkout/success?order=${encodeURIComponent(orderNumber)}`;
+    redirect(`/account?next=${encodeURIComponent(next)}`);
+  }
+
+  const order = await prisma.order.findFirst({
+    where: { orderNumber: String(orderNumber), customerId: session.customerId },
     include: { items: true },
   });
   if (!order) notFound();
@@ -85,6 +93,9 @@ export default async function CheckoutSuccessPage({ searchParams }) {
       </div>
 
       <div className="flex flex-col sm:flex-row gap-3 justify-center">
+        <Button as={Link} href="/account/orders" variant="secondary">
+          View my orders
+        </Button>
         <Button as={Link} href="/products" variant="secondary">
           Continue Shopping
         </Button>
