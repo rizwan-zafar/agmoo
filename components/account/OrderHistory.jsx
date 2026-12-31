@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import ShareReceiptButton from "@/components/account/ShareReceiptButton";
 import Button from "@/components/common/Button";
 import EmptyState from "@/components/common/EmptyState";
 import Pagination from "@/components/common/Pagination";
@@ -167,14 +168,18 @@ export default function OrderHistory({ limit }) {
   );
 }
 
-/** Download (PDF) and print links for the given orders. */
+/** Share, download (PDF) and print for the given orders. */
 function ReceiptActions({ ids }) {
   const disabled = ids.length === 0;
 
   return (
     <div className="grid grid-cols-2 gap-2">
+      <div className="col-span-2">
+        <ShareReceiptButton key={ids.join(",")} ids={ids} />
+      </div>
       <Button
         as="a"
+        variant="secondary"
         href={disabled ? undefined : orderReceiptUrl(ids)}
         aria-disabled={disabled}
         disabled={disabled}
