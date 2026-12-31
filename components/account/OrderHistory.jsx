@@ -5,6 +5,7 @@ import Link from "next/link";
 import Button from "@/components/common/Button";
 import EmptyState from "@/components/common/EmptyState";
 import Pagination from "@/components/common/Pagination";
+import { MAX_RECEIPT_ORDERS, orderReceiptUrl } from "@/lib/orderReceipt";
 import { formatCurrency, formatDate, orderStatusColor, publicUploadUrl } from "@/lib/utils";
 
 const STEPS = ["PENDING", "CONFIRMED", "PROCESSING", "DELIVERED"];
@@ -26,6 +27,12 @@ export default function OrderHistory({ limit }) {
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
   const [openId, setOpenId] = useState(null);
+  const [selecting, setSelecting] = useState(false);
+  // Kept across pages, so orders from different pages can be printed together.
+  const [selected, setSelected] = useState([]);
+
+  const toggleSelected = (id) =>
+    setSelected((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
 
   const load = useCallback(async () => {
     setFailed(false);
@@ -85,12 +92,35 @@ export default function OrderHistory({ limit }) {
 
   return (
     <div className="flex flex-col gap-3">
+      {limit ? null : (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-slate-500">
+            {selecting ? `Tick the orders you want (up to ${MAX_RECEIPT_ORDERS}).` : "Need several receipts at once?"}
+          </p>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              setSelecting((on) => !on);
+              setSelected([]);
+            }}
+          >
+            {selecting ? "Cancel" : "Select orders"}
+          </Button>
+        </div>
+      )}
+
       {orders.map((order) => (
         <OrderCard
           key={order.id}
           order={order}
           open={openId === order.id}
           onToggle={() => setOpenId((id) => (id === order.id ? null : order.id))}
+          selecting={selecting}
+          checked={selected.includes(order.id)}
+          disabled={!selected.includes(order.id) && selected.length >= MAX_RECEIPT_ORDERS}
+          onSelect={() => toggleSelected(order.id)}
         />
       ))}
 
@@ -111,18 +141,83 @@ export default function OrderHistory({ limit }) {
           }}
         />
       )}
+
+      {selecting ? (
+        <div className="sticky bottom-3 z-20 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl">
+          <div className="mb-2 flex items-center justify-between gap-3 text-sm">
+            <p className="font-semibold text-slate-900" aria-live="polite">
+              {selected.length} selected
+            </p>
+            <button
+              type="button"
+              className="py-1 font-semibold text-brand-600 hover:underline"
+              onClick={() =>
+                setSelected((ids) =>
+                  [...new Set([...ids, ...orders.map((o) => o.id)])].slice(0, MAX_RECEIPT_ORDERS)
+                )
+              }
+            >
+              Select all on this page
+            </button>
+          </div>
+          <ReceiptActions ids={selected} />
+        </div>
+      ) : null}
     </div>
   );
 }
 
-function OrderCard({ order, open, onToggle }) {
+/** Download (PDF) and print links for the given orders. */
+function ReceiptActions({ ids }) {
+  const disabled = ids.length === 0;
+
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      <Button
+        as="a"
+        href={disabled ? undefined : orderReceiptUrl(ids)}
+        aria-disabled={disabled}
+        disabled={disabled}
+      >
+        Download PDF
+      </Button>
+      <Button
+        as="a"
+        variant="secondary"
+        href={disabled ? undefined : orderReceiptUrl(ids, "print")}
+        target="_blank"
+        rel="noopener"
+        aria-disabled={disabled}
+        disabled={disabled}
+      >
+        Print
+      </Button>
+    </div>
+  );
+}
+
+function OrderCard({ order, open, onToggle, selecting, checked, disabled, onSelect }) {
   // "Shipped" is retired; an older order still marked so is not delivered yet.
   const status = order.status === "SHIPPED" ? "PROCESSING" : order.status;
   const units = order.items.reduce((sum, item) => sum + item.quantity, 0);
   const detailsId = `order-${order.id}-details`;
 
   return (
-    <article className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+    <article
+      className={`rounded-2xl border bg-white overflow-hidden ${checked ? "border-red-400 ring-1 ring-red-400" : "border-slate-200"}`}
+    >
+      {selecting ? (
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 border-b border-slate-100 px-4 py-2 sm:px-5 text-sm font-semibold text-slate-700">
+          <input
+            type="checkbox"
+            className="h-5 w-5 accent-red-600"
+            checked={checked}
+            disabled={disabled}
+            onChange={onSelect}
+          />
+          Select {order.orderNumber}
+        </label>
+      ) : null}
       <button
         type="button"
         onClick={onToggle}
@@ -167,6 +262,8 @@ function OrderCard({ order, open, onToggle }) {
       {open ? (
         <div id={detailsId} className="border-t border-slate-100 p-4 sm:p-5 flex flex-col gap-5">
           <Progress status={status} />
+
+          <ReceiptActions ids={[order.id]} />
 
           <ul className="flex flex-col divide-y divide-slate-100">
             {order.items.map((item) => (
