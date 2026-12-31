@@ -8,7 +8,6 @@ import { useCustomerSession } from "@/components/account/useCustomerSession";
 import OrderHistory from "@/components/account/OrderHistory";
 import Button from "@/components/common/Button";
 import Spinner from "@/components/common/Spinner";
-import BrandMark from "@/components/common/BrandMark";
 import { publicUploadUrl } from "@/lib/utils";
 
 export default function AccountPage() {
@@ -29,88 +28,13 @@ export default function AccountPage() {
 
   if (customer) {
     return (
-      <section className="auth-ambient py-6 sm:py-14">
-        <div className="container-app max-w-3xl mx-auto">
-          <div className="overflow-hidden rounded-[1.75rem] border border-white/70 bg-white/90 backdrop-blur-2xl shadow-[0_32px_80px_-20px_rgba(220,38,38,0.2)]">
-            <header className="relative bg-gradient-to-br from-red-600 to-red-700 px-5 py-7 sm:px-8 sm:py-10 text-white overflow-hidden">
-              <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(500px_220px_at_100%_0%,rgba(255,255,255,0.2),transparent)]" />
-              <BrandMark size="md" />
-              <p className="relative mt-8 text-[11px] font-bold uppercase tracking-[0.22em] text-white/70">
-                Your workspace
-              </p>
-              <h1 className="relative font-display text-2xl sm:text-3xl font-bold mt-1 break-words">{customer.name}</h1>
-              {customer.shopName ? (
-                <p className="relative text-white/90 mt-1 text-lg">{customer.shopName}</p>
-              ) : null}
-              <p className="relative text-white/75 mt-2 text-sm capitalize">
-                {customer.role === "DISTRIBUTOR" ? "Distributor account" : "Retail account"}
-              </p>
-            </header>
-
-            {/* Orders first: it is what people come back to their profile for. */}
-            <div className="px-4 sm:px-8 pt-6">
-              <div className="flex items-center justify-between gap-3 mb-3">
-                <h2 className="font-display text-lg font-bold text-slate-900">My orders</h2>
-                <Link href="/account/orders" className="text-sm font-semibold text-brand-600 hover:underline py-1">
-                  Full history →
-                </Link>
-              </div>
-              <OrderHistory limit={3} />
-            </div>
-
-            <div className="p-4 sm:p-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <StatCard label="Email" value={customer.email} />
-              <StatCard label="Phone" value={customer.phone} />
-              {customer.shopName ? <StatCard label="Shop" value={customer.shopName} /> : null}
-              <div className="sm:col-span-2 rounded-2xl border border-red-100 bg-red-50/60 p-5">
-                <p className="text-xs font-bold uppercase tracking-wide text-red-700">Delivery address</p>
-                <p className="text-sm text-slate-700 mt-2 leading-relaxed">{customer.address}</p>
-              </div>
-              {customer.shopPic ? (
-                <div className="sm:col-span-2">
-                  <p className="text-xs font-bold uppercase tracking-wide text-slate-500 mb-2">Shop photo</p>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={publicUploadUrl(customer.shopPic)}
-                    alt={customer.shopName || "Shop"}
-                    className="max-h-40 rounded-xl border border-slate-200 object-cover"
-                  />
-                </div>
-              ) : null}
-            </div>
-
-            <div className="px-4 sm:px-8 pb-6 sm:pb-8 flex flex-col sm:flex-row gap-3">
-              {customer.role === "DISTRIBUTOR" ? (
-                <>
-                  <Button as={Link} href="/generate-bill" className="flex-1 rounded-xl">
-                    Generate bill
-                  </Button>
-                  <Button as={Link} href="/account/bills" variant="secondary" className="flex-1 rounded-xl">
-                    Bill history
-                  </Button>
-                </>
-              ) : null}
-              <Button as={Link} href="/products" variant="secondary" className="flex-1 rounded-xl">
-                Shop
-              </Button>
-              <Button as={Link} href="/checkout" className="flex-1 rounded-xl">
-                Checkout
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                className="sm:w-auto rounded-xl"
-                onClick={async () => {
-                  await logout();
-                  router.refresh();
-                }}
-              >
-                Sign out
-              </Button>
-            </div>
-          </div>
-        </div>
-      </section>
+      <AccountView
+        customer={customer}
+        onSignOut={async () => {
+          await logout();
+          router.refresh();
+        }}
+      />
     );
   }
 
@@ -131,11 +55,129 @@ export default function AccountPage() {
   );
 }
 
-function StatCard({ label, value }) {
+const ICONS = {
+  orders: "M9 5h6M9 3h6v4H9V3zm-2 2H5v16h14V5h-2M9 12h6M9 16h4",
+  shop: "M5 8h14l-1 13H6L5 8zm4 0V6a3 3 0 016 0v2",
+  cart: "M3 4h2l2.5 11h10l2.5-8H6M9 20h.01M17 20h.01",
+  bill: "M6 3h12v18l-3-2-3 2-3-2-3 2V3zm3 5h6M9 12h6",
+  history: "M12 7v5l3 2M4 12a8 8 0 108-8 8 8 0 00-6 3M4 4v4h4",
+  help: "M12 21a9 9 0 100-18 9 9 0 000 18zm-2.5-11.5a2.5 2.5 0 114 2c-1 .7-1.5 1.200-1.5 2.500M12 17h.01",
+};
+
+function AccountView({ customer, onSignOut }) {
+  const isDistributor = customer.role === "DISTRIBUTOR";
+  const initials = customer.name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0].toUpperCase())
+    .join("");
+
+  const actions = [
+    ...(isDistributor
+      ? [
+          { href: "/generate-bill", label: "Generate bill", icon: "bill" },
+          { href: "/account/bills", label: "Bill history", icon: "history" },
+        ]
+      : []),
+    { href: "/account/orders", label: "My orders", icon: "orders" },
+    { href: "/products", label: "Shop", icon: "shop" },
+    { href: "/cart", label: "Cart", icon: "cart" },
+  ];
+  if (!isDistributor) actions.push({ href: "/contact", label: "Help", icon: "help" });
+
   return (
-    <div className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4">
-      <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">{label}</p>
-      <p className="text-sm font-semibold text-ink-900 mt-1.5 break-words">{value}</p>
+    <section className="auth-ambient py-5 sm:py-10">
+      <div className="container-app">
+        <div className="mx-auto max-w-5xl">
+          <header className="flex items-center gap-4 rounded-3xl bg-gradient-to-br from-red-600 to-red-700 p-5 sm:p-8 text-white shadow-lg">
+            <span
+              aria-hidden="true"
+              className="flex h-14 w-14 sm:h-20 sm:w-20 shrink-0 items-center justify-center rounded-full bg-white/15 ring-2 ring-white/30 font-display text-xl sm:text-2xl font-bold"
+            >
+              {initials}
+            </span>
+            <div className="min-w-0">
+              <h1 className="font-display text-xl sm:text-3xl font-bold break-words">{customer.name}</h1>
+              <p className="text-sm text-white/80 break-all">{customer.email}</p>
+              <span className="mt-2 inline-block rounded-full bg-white/15 px-3 py-0.5 text-xs font-semibold">
+                {isDistributor ? "Distributor account" : "Retail account"}
+              </span>
+            </div>
+          </header>
+
+          {/* Mobile: actions, orders, details. Desktop: orders on the left, the rest in a sidebar. */}
+          <div className="mt-4 sm:mt-6 grid gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_1fr] lg:items-start">
+            <nav aria-label="Account shortcuts" className="lg:col-start-2 lg:row-start-1">
+              <ul className="grid grid-cols-2 gap-3">
+                {actions.map((action) => (
+                  <li key={action.href}>
+                    <Link
+                      href={action.href}
+                      className="flex h-full min-h-24 flex-col items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white p-3 text-center text-sm font-semibold text-slate-800 transition-colors hover:border-red-300 hover:text-red-700"
+                    >
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.7"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="h-6 w-6 text-red-600"
+                      >
+                        <path d={ICONS[action.icon]} />
+                      </svg>
+                      {action.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+
+            <div className="min-w-0 lg:col-start-1 lg:row-start-1 lg:row-span-2">
+              <div className="flex items-center justify-between gap-3 mb-3">
+                <h2 className="font-display text-lg font-bold text-slate-900">Recent orders</h2>
+                <Link href="/account/orders" className="py-1 text-sm font-semibold text-brand-600 hover:underline">
+                  See all →
+                </Link>
+              </div>
+              <OrderHistory limit={5} />
+            </div>
+
+            <div className="flex flex-col gap-3 lg:col-start-2 lg:row-start-2">
+              <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                <h2 className="font-display text-lg font-bold text-slate-900">My details</h2>
+                <dl className="mt-3 flex flex-col gap-3 text-sm">
+                  <Detail label="Phone" value={customer.phone} />
+                  {customer.shopName ? <Detail label="Shop" value={customer.shopName} /> : null}
+                  <Detail label="Delivery address" value={customer.address} />
+                </dl>
+                {customer.shopPic ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={publicUploadUrl(customer.shopPic)}
+                    alt={customer.shopName || "Shop"}
+                    className="mt-4 h-36 w-full rounded-xl border border-slate-200 object-cover"
+                  />
+                ) : null}
+              </div>
+              <Button type="button" variant="secondary" className="w-full" onClick={onSignOut}>
+                Sign out
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Detail({ label, value }) {
+  return (
+    <div>
+      <dt className="text-xs text-slate-500">{label}</dt>
+      <dd className="font-medium text-slate-800 break-words">{value}</dd>
     </div>
   );
 }

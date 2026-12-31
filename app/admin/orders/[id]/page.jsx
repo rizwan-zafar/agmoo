@@ -161,6 +161,10 @@ export default function AdminOrderDetailPage({ params }) {
                 onChange={(e) => handleStatusChange(e.target.value)}
                 disabled={updating || order.status === "CANCELLED"}
               >
+                {/* Older orders may still carry a status that is no longer offered, e.g. SHIPPED. */}
+                {ORDER_STATUSES.includes(order.status) ? null : (
+                  <option value={order.status} disabled>{order.status}</option>
+                )}
                 {ORDER_STATUSES.map((s) => (
                   <option key={s} value={s}>{s}</option>
                 ))}

@@ -7,13 +7,12 @@ import EmptyState from "@/components/common/EmptyState";
 import Pagination from "@/components/common/Pagination";
 import { formatCurrency, formatDate, orderStatusColor, publicUploadUrl } from "@/lib/utils";
 
-const STEPS = ["PENDING", "CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED"];
+const STEPS = ["PENDING", "CONFIRMED", "PROCESSING", "DELIVERED"];
 
 const LABELS = {
   PENDING: "Pending",
   CONFIRMED: "Confirmed",
   PROCESSING: "Processing",
-  SHIPPED: "Shipped",
   DELIVERED: "Delivered",
   CANCELLED: "Cancelled",
 };
@@ -117,6 +116,8 @@ export default function OrderHistory({ limit }) {
 }
 
 function OrderCard({ order, open, onToggle }) {
+  // "Shipped" is retired; an older order still marked so is not delivered yet.
+  const status = order.status === "SHIPPED" ? "PROCESSING" : order.status;
   const units = order.items.reduce((sum, item) => sum + item.quantity, 0);
   const detailsId = `order-${order.id}-details`;
 
@@ -135,9 +136,9 @@ function OrderCard({ order, open, onToggle }) {
             <p className="text-xs text-slate-500 mt-0.5">{formatDate(order.createdAt)}</p>
           </div>
           <span
-            className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${orderStatusColor(order.status)}`}
+            className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${orderStatusColor(status)}`}
           >
-            {LABELS[order.status] || order.status}
+            {LABELS[status] || status}
           </span>
         </div>
 
@@ -165,7 +166,7 @@ function OrderCard({ order, open, onToggle }) {
 
       {open ? (
         <div id={detailsId} className="border-t border-slate-100 p-4 sm:p-5 flex flex-col gap-5">
-          <Progress status={order.status} />
+          <Progress status={status} />
 
           <ul className="flex flex-col divide-y divide-slate-100">
             {order.items.map((item) => (
@@ -224,7 +225,7 @@ function Progress({ status }) {
   const current = STEPS.indexOf(status);
 
   return (
-    <ol className="isolate grid grid-cols-5" aria-label="Order progress">
+    <ol className="isolate grid grid-cols-4" aria-label="Order progress">
       {STEPS.map((step, i) => (
         <li key={step} aria-current={i === current ? "step" : undefined} className="relative text-center">
           {i > 0 ? (
